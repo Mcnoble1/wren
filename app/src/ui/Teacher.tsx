@@ -650,7 +650,8 @@ function SettingsView(props: TeacherProps) {
         <div className="card">
           <h3>Privacy &amp; AI</h3>
           <ul className="plain">
-            <li>Children's voices, reading and answers are handled on this computer by Gemini Nano. They are never sent to the cloud.</li>
+            <li>Children's voices are turned into words by Chrome's speech recognition on this computer. No audio is saved. (Choosing Chrome's speech service sends audio to Google instead.)</li>
+            <li>Their reading mistakes and answers are checked here, by Wren's code and Gemini Nano. They are never sent to the cloud.</li>
             <li>New books are written by Gemini in the cloud from a level, a place and a theme. The child's name is replaced by a placeholder before anything is sent, and added back here.</li>
             <li>Names and reading records are saved in this browser only. There are no accounts.</li>
           </ul>
