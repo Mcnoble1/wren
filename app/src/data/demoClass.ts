@@ -11,6 +11,7 @@ import { PROFILES, rng, simulate } from '../bench/readingBench';
 import { ANSWER_SET } from '../bench/answerSet';
 import type { Profile, ReadRecord } from '../engine/store';
 import { BUILT_IN } from './stories';
+import { isSightWord } from '../core/sightWords';
 
 const CLASS: { name: string; level: Level; profile: number; wpm: number }[] = [
   { name: 'Amara', level: 2, profile: 1, wpm: 95 },
@@ -52,7 +53,9 @@ export function demoClass(now = Date.now()): { readers: Profile[]; records: Read
         .filter((a): a is NonNullable<typeof a> => a !== null);
       const right = answers.filter((a) => a.ok).length;
       const miscues = findMiscues(pages, pageTokens).map((mc) =>
-        mc.type === 'substitution' ? { ...mc, meaning: r() < 0.3, structure: r() < 0.6 } : mc,
+        // What Gemini Nano would say: an unrelated word loses the meaning; swapping a small
+        // word for a small word (or a naming word for a naming word) keeps the grammar.
+        mc.type === 'substitution' ? { ...mc, meaning: false, structure: isSightWord(mc.said) === isSightWord(mc.word) } : mc,
       );
       const tricky = [...new Set(miscues.map((mc) => mc.word))].filter((w) => w.length > 2).slice(0, 8);
       records.push({
