@@ -1,0 +1,31 @@
+{
+  "name": "wren",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Wren A read-aloud tutor: Gemini Nano listens and helps on the device, Gemini in the cloud writes new stories. Built on Firebase AI Logic hybrid inference.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "bench": "BENCH=1 vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -b",
+    "deploy": "npm run build && npx -y firebase-tools@latest deploy --only hosting"
+  },
+  "dependencies": {
+    "firebase": "^13.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "~5.9.3",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0"
+  }
+}

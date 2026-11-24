@@ -1,0 +1,19 @@
+node_modules
+.DS_Store
+_research/
+_archive/
+
+# secrets
+.env.local
+.env.*.local
+*.local
+
+# build output
+dist/
+*.tsbuildinfo
+.firebase/
+
+# planning notes and the Devpost draft (kept local)
+IDEA.md
+PLAN.md
+SUBMISSION.md
