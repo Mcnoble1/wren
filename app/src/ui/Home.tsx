@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { LEVELS, type Level, type Story } from '../core/story';
 import type { Profile, ReadRecord } from '../engine/store';
 import { SceneArt } from './Scene';
+import { Dialog } from './Modal';
 
 const AVATAR = ['#e4572e', '#3d5a98', '#2e9e6a', '#c9821b', '#8a4fbf', '#d0467a', '#1f8a9e', '#6b7a1f'];
 
@@ -40,8 +41,8 @@ export function AddReaders({ onAdd, compact }: { onAdd: (names: string, level: L
       }}
     >
       <label className="field">
-        <span>{compact ? 'Add readers' : "Children's first names"}</span>
-        <textarea rows={compact ? 2 : 4} value={names} onChange={(e) => setNames(e.target.value)} placeholder={'One name per line, or paste your class list\nAda\nTolu\nMusa'} />
+        <span>{compact ? 'First names' : "Children's first names"}</span>
+        <textarea data-autofocus={compact || undefined} rows={compact ? 3 : 4} value={names} onChange={(e) => setNames(e.target.value)} placeholder={'One name per line, or paste your class list\nAda\nTolu\nMusa'} />
         <small>First names only. They are saved on this computer, nowhere else.</small>
       </label>
       <div className="field">
@@ -63,35 +64,7 @@ export function WhoReading(props: { readers: Profile[]; records: ReadRecord[]; o
     return m;
   }, [props.records]);
 
-  if (props.readers.length === 0)
-    return (
-      <section className="welcome">
-        <div className="welcome-copy">
-          <h2>A reading partner for every child</h2>
-          <p>
-            Children read a book out loud. Wren follows along word by word, helps with hard words and asks about the story. You get a reading record for each
-            child: accuracy, words per minute, understanding and the words to practise next.
-          </p>
-          <ul className="ticks">
-            <li>Works on a shared classroom laptop or at home</li>
-            <li>Children's voices and answers stay on this computer</li>
-            <li>Works without internet once it is set up</li>
-          </ul>
-        </div>
-        <div className="card">
-          <h3>Who will read with Wren?</h3>
-          <AddReaders onAdd={props.onAdd} />
-          <div className="row-btns">
-            <button className="btn btn-ghost" onClick={props.onDemo}>
-              See a demo class
-            </button>
-            <button className="link" onClick={props.onTry}>
-              Just try it first
-            </button>
-          </div>
-        </div>
-      </section>
-    );
+  if (props.readers.length === 0) return <Landing onAdd={props.onAdd} onTry={props.onTry} onDemo={props.onDemo} />;
 
   return (
     <section className="who">
@@ -106,13 +79,13 @@ export function WhoReading(props: { readers: Profile[]; records: ReadRecord[]; o
             </small>
           </button>
         ))}
-        <button className="who-card add" onClick={() => setAdding((a) => !a)} aria-expanded={adding}>
+        <button className="who-card add" onClick={() => setAdding(true)} aria-haspopup="dialog">
           <span className="plus">+</span>
           <b>Add a reader</b>
         </button>
       </div>
       {adding && (
-        <div className="card narrow">
+        <Dialog title="Add readers" onClose={() => setAdding(false)}>
           <AddReaders
             compact
             onAdd={(n, l) => {
@@ -120,7 +93,7 @@ export function WhoReading(props: { readers: Profile[]; records: ReadRecord[]; o
               setAdding(false);
             }}
           />
-        </div>
+        </Dialog>
       )}
     </section>
   );
@@ -213,5 +186,214 @@ export function Shelf(props: { stories: Story[]; profile: Profile; records: Read
         ))}
       </div>
     </section>
+  );
+}
+
+const MOCK_WORDS = 'Tolu and Mama wait at the bus stop. The road is very busy this morning.'.split(' ');
+const MOCK_STATE = (i: number) => (i < 6 ? 'read' : i === 6 ? 'miss' : i === 7 ? 'read' : i === 8 ? 'now' : '');
+
+function ProductShot() {
+  return (
+    <div className="shot" aria-hidden="true">
+      <div className="shot-window">
+        <div className="shot-bar">
+          <i />
+          <i />
+          <i />
+          <span>Tolu and the Danfo · page 1 of 5</span>
+        </div>
+        <div className="shot-page">
+          <div className="shot-art">
+            <SceneArt scene={{ place: 'road', time: 'day', props: ['bus', 'sun'], kids: 1 }} />
+          </div>
+          <p className="shot-text">
+            {MOCK_WORDS.map((w, i) => (
+              <span key={i}>
+                <span className={`sw sw-${MOCK_STATE(i)}`}>
+                  {MOCK_STATE(i) === 'miss' && <em>bag</em>}
+                  {w}
+                </span>{' '}
+              </span>
+            ))}
+          </p>
+        </div>
+      </div>
+      <div className="shot-card shot-record">
+        <div className="shot-who">
+          <Avatar p={{ name: 'Tolu', color: 2 }} size={26} />
+          <b>Tolu</b>
+          <small>Level 2</small>
+        </div>
+        <div className="shot-acc">
+          <b>94%</b>
+          <span className="band band-right">Just right</span>
+        </div>
+        <dl>
+          <div>
+            <dt>Words / min</dt>
+            <dd>52</dd>
+          </div>
+          <div>
+            <dt>Understood</dt>
+            <dd>4 of 5</dd>
+          </div>
+          <div>
+            <dt>Said</dt>
+            <dd>
+              “bag” for <s>bus</s>
+            </dd>
+          </div>
+        </dl>
+      </div>
+      <div className="shot-card shot-help">
+        <b>busy</b>
+        <span>full of people and cars</span>
+        <small>Gemini Nano · on this laptop · 180 ms</small>
+      </div>
+    </div>
+  );
+}
+
+const STEPS = [
+  { n: '1', h: 'A child reads aloud', p: 'They pick their name and a book at their level, and read to the laptop. Hard words are a tap away.' },
+  { n: '2', h: 'Wren follows every word', p: 'Speech recognition and Gemini Nano run on the laptop. Wren notes skipped words, swaps, sounding out and self-corrections.' },
+  { n: '3', h: 'You get a running record', p: 'Accuracy, words per minute, understanding, the exact mistakes and a level to move to. Ready before the next child sits down.' },
+];
+
+const FEATURES = [
+  { h: 'Running records', p: 'The page as the child read it, with missed words struck through. Print it or export the class to CSV.', icon: 'record' },
+  { h: 'Error analysis', p: 'Meaning, structure and visual cues for every mistake, summed up as one thing to teach next.', icon: 'msv' },
+  { h: 'Practice books', p: "Turn the class's tricky words into a new levelled story. Six books set in Lagos, Kano and beyond come built in.", icon: 'book' },
+  { h: 'Private and offline', p: 'Voices and answers never leave the laptop. No accounts. Reading keeps working when the internet drops.', icon: 'lock' },
+] as const;
+
+function FeatureIcon({ icon }: { icon: (typeof FEATURES)[number]['icon'] }) {
+  const paths: Record<string, ReactNode> = {
+    record: (
+      <>
+        <rect x="5" y="3" width="14" height="18" rx="2" />
+        <path d="M8.5 8h7M8.5 12h7M8.5 16h4" />
+      </>
+    ),
+    msv: (
+      <>
+        <path d="M4 12l4 4 8-9" />
+        <path d="M14 17h6" />
+      </>
+    ),
+    book: (
+      <>
+        <path d="M3 5.5C6 4 9 4 12 6c3-2 6-2 9-.5V19c-3-1.5-6-1.5-9 .5-3-2-6-2-9-.5Z" />
+        <path d="M12 6v13.5" />
+      </>
+    ),
+    lock: (
+      <>
+        <rect x="5" y="10.5" width="14" height="10" rx="2" />
+        <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+      </>
+    ),
+  };
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {paths[icon]}
+    </svg>
+  );
+}
+
+function Landing(props: { onAdd: (names: string, level: Level) => void; onTry: () => void; onDemo: () => void }) {
+  const toSetup = () => document.getElementById('setup')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  return (
+    <div className="landing">
+      <section className="hero">
+        <div className="hero-copy">
+          <p className="kicker">Running records for primary classrooms</p>
+          <h1>Hear every child read.</h1>
+          <p className="hero-sub">
+            Children read aloud to one shared laptop. Wren follows each word and writes the running record a teacher would: accuracy, words per minute, the mistakes and
+            what to teach next.
+          </p>
+          <div className="hero-ctas">
+            <button className="btn btn-primary big" onClick={props.onDemo}>
+              See a demo class
+            </button>
+            <button className="btn btn-ghost big" onClick={toSetup}>
+              Set up my class
+            </button>
+          </div>
+          <p className="hero-note">
+            Free · no sign-up · desktop Chrome ·{' '}
+            <button className="link" onClick={props.onTry}>
+              or just read a book
+            </button>
+          </p>
+        </div>
+        <ProductShot />
+      </section>
+
+      <section className="proof">
+        <div>
+          <b>94%</b>
+          <span>of children's answers judged correctly, on the laptop</span>
+        </div>
+        <div>
+          <b>0</b>
+          <span>children's words or voices sent to the cloud</span>
+        </div>
+        <div>
+          <b>Offline</b>
+          <span>reading, word help and answer checks keep working</span>
+        </div>
+      </section>
+
+      <section className="steps">
+        <h2>From reading aloud to a record, in one sitting</h2>
+        <ol>
+          {STEPS.map((s) => (
+            <li key={s.n}>
+              <span className="step-n">{s.n}</span>
+              <h3>{s.h}</h3>
+              <p>{s.p}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="features">
+        {FEATURES.map((f) => (
+          <div key={f.h} className="feature">
+            <span className="feature-icon">
+              <FeatureIcon icon={f.icon} />
+            </span>
+            <h3>{f.h}</h3>
+            <p>{f.p}</p>
+          </div>
+        ))}
+      </section>
+
+      <section className="setup" id="setup">
+        <div className="setup-copy">
+          <h2>Add your class</h2>
+          <p>Paste a class list or type a few first names. Everything is saved in this browser, on this laptop.</p>
+          <p className="muted">
+            Just looking?{' '}
+            <button className="link" onClick={props.onDemo}>
+              Open the demo class
+            </button>{' '}
+            with six readers and a week of readings.
+          </p>
+        </div>
+        <div className="card">
+          <AddReaders onAdd={props.onAdd} />
+        </div>
+      </section>
+
+      <footer className="landing-foot">
+        <span>Wren · built on Firebase AI Logic with Gemini Nano and Gemini</span>
+        <a href="https://github.com/Mcnoble1/wren" target="_blank" rel="noreferrer">
+          Source on GitHub
+        </a>
+      </footer>
+    </div>
   );
 }

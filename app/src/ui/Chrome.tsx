@@ -1,3 +1,4 @@
+import { CloseButton, useEscape } from './Modal';
 import { JOBS, POLICY, routeLabel, type Job } from '../core/policy';
 import type { SpeechMode, DeviceSpeech } from '../engine/speech';
 import type { DeviceStatus, Where } from '../engine/types';
@@ -126,14 +127,13 @@ export function HowItWorks({ log, onClose }: { log: LogEntry[]; onClose: () => v
     },
     { device: 0, cloud: 0 },
   );
+  useEscape(onClose);
   return (
     <div className="drawer-wrap" role="dialog" aria-modal="true" aria-label="How Wren works" onClick={onClose}>
       <aside className="drawer" onClick={(e) => e.stopPropagation()}>
         <header>
           <h2>How Wren works</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
-            ×
-          </button>
+          <CloseButton onClick={onClose} />
         </header>
         <p className="lede">
           Listening to a child read means many small, quick, private jobs. Those stay on this computer with <b>Gemini Nano</b>. Writing and drawing new books is a big, occasional job, so it goes to <b>Gemini in the cloud</b>, and the

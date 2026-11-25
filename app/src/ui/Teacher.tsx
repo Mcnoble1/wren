@@ -12,6 +12,7 @@ import { WhereBadge } from './Chrome';
 import { BenchCard } from './Bench';
 import { SpeakerIcon } from './Chrome';
 import { AddReaders, Avatar } from './Home';
+import { useConfirm } from './Modal';
 
 type Tab = 'class' | 'words' | 'readers' | 'settings';
 type View = { tab: Tab; reader?: string; record?: number };
@@ -532,8 +533,10 @@ function WordsView(props: TeacherProps) {
 }
 
 function ReadersView(props: TeacherProps) {
+  const [dialog, ask] = useConfirm();
   return (
     <div className="t-body">
+      {dialog}
       <div className="gu-grid">
         <div className="card">
           <h3>Add readers</h3>
@@ -565,8 +568,9 @@ function ReadersView(props: TeacherProps) {
                   </select>
                   <button
                     className="del-btn"
-                    onClick={() => {
-                      if (confirm(`Remove ${p.name}? Their reading records stay until you clear history.`)) props.onReaders(props.readers.filter((x) => x.id !== p.id));
+                    onClick={async () => {
+                      if (await ask({ title: `Remove ${p.name}?`, body: 'Their reading records stay until you clear the reading history.', confirm: 'Remove', danger: true }))
+                        props.onReaders(props.readers.filter((x) => x.id !== p.id));
                     }}
                     aria-label={`Remove ${p.name}`}
                   >
@@ -583,6 +587,7 @@ function ReadersView(props: TeacherProps) {
 }
 
 function SettingsView(props: TeacherProps) {
+  const [dialog, ask] = useConfirm();
   const exportCsv = () => {
     const blob = new Blob([recordsToCsv(props.records)], { type: 'text/csv' });
     const a = document.createElement('a');
@@ -601,13 +606,14 @@ function SettingsView(props: TeacherProps) {
           : 'Not downloaded yet';
   return (
     <div className="t-body">
+      {dialog}
       <div className="gu-grid">
         <div className="card">
           <h3>Setup on this computer</h3>
           <div className="setup-row">
             <span className={`dot ${props.device === 'available' ? 'on' : 'off'}`} />
             <div>
-              <b>Wren's helper (Gemini Nano)</b>
+              <b>Gemini Nano (on-device model)</b>
               <small>{nanoText}</small>
             </div>
             {(props.device === 'downloadable' || props.device === 'downloading') && props.progress === null && (
@@ -674,8 +680,8 @@ function SettingsView(props: TeacherProps) {
             </button>
             <button
               className="btn btn-ghost"
-              onClick={() => {
-                if (confirm('Delete all reading records on this computer?')) props.onClear();
+              onClick={async () => {
+                if (await ask({ title: 'Clear reading history?', body: 'This deletes every reading record saved on this computer. Download the CSV first if you need it.', confirm: 'Delete records', danger: true })) props.onClear();
               }}
             >
               Clear reading history

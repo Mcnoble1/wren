@@ -10,6 +10,12 @@ import type { ReadRecord } from '../engine/store';
 import type { Engine, Ran, WordHelp, Where } from '../engine/types';
 import { MicIcon, SpeakerIcon, WhereBadge } from './Chrome';
 import { SceneArt } from './Scene';
+import { CloseButton, useEscape, useOutside } from './Modal';
+
+/** Reject if `p` takes longer than `ms`, so a slow model never leaves a child stuck. */
+function within<T>(p: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([p, new Promise<T>((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+}
 
 type Phase = 'reading' | 'praise' | 'question' | 'finished';
 
@@ -67,6 +73,10 @@ export function Reader(props: {
   const [listening, setListening] = useState(false);
   const [phase, setPhase] = useState<Phase>('reading');
   const [pop, setPop] = useState<Popover | null>(null);
+  const popRef = useRef<HTMLSpanElement>(null);
+  const closePop = useCallback(() => setPop(null), []);
+  useEscape(closePop, pop !== null);
+  useOutside(popRef, closePop, pop !== null);
   const [tapped, setTapped] = useState<string[]>([]);
   const [pages, setPages] = useState<PageRecord[]>([]);
   const [answers, setAnswers] = useState<AnswerRecord[]>([]);
@@ -183,8 +193,7 @@ export function Reader(props: {
       return;
     }
     setQs({ ...EMPTY_Q, loading: true });
-    engine
-      .makeQuestion(page.text, story.level)
+    within(engine.makeQuestion(page.text, story.level), 12000)
       .then((r) => {
         onRan(r);
         setQs({ ...EMPTY_Q, q: r.data, where: r.where, ms: r.ms });
@@ -250,7 +259,7 @@ export function Reader(props: {
     }
     setPop({ i, word, loading: true });
     try {
-      const r = await explain(word, t.norm);
+      const r = await within(explain(word, t.norm), 12000);
       setPop((p) => (p && p.i === i ? { ...p, loading: false, help: r.data, where: r.where, ms: r.ms } : p));
     } catch {
       setPop((p) => (p && p.i === i ? { ...p, loading: false, error: 'I can say it, but I cannot explain it right now. Ask a grown-up!' } : p));
@@ -276,7 +285,13 @@ export function Reader(props: {
     if (!qs.q || !answer.trim()) return;
     const q = qs.q;
     setQs((s) => ({ ...s, answer, checking: true, listening: false }));
-    const r = await engine.checkAnswer(page.text, q, answer);
+    let r: Ran<AnswerCheck>;
+    try {
+      r = await within(engine.checkAnswer(page.text, q, answer), 15000);
+    } catch {
+      setQs((s) => ({ ...s, checking: false, check: { ok: false, feedback: "I couldn't check that one. Try again, or go on to the next page." } }));
+      return;
+    }
     onRan(r);
     setAnswers((prev) => {
       const next = [...prev];
@@ -476,17 +491,21 @@ export function Reader(props: {
                     {t.display}
                   </button>
                   {pop?.i === i && (
-                    <span className="pop" role="tooltip">
+                    <span className="pop" role="dialog" aria-label={`About the word ${pop.word}`} ref={popRef}>
                       <span className="pop-word">
                         <button className="icon-btn small" onClick={() => say(pop.word, { rate: 0.65 })} aria-label={`Say ${pop.word}`}>
                           <SpeakerIcon size={14} />
                         </button>
                         {pop.word}
-                        <button className="pop-close" onClick={() => setPop(null)} aria-label="Close">
-                          ×
-                        </button>
+                        <CloseButton className="pop-close" onClick={closePop} />
                       </span>
-                      {pop.loading && <span className="pop-loading">Thinking…</span>}
+                      {pop.loading && (
+                        <span className="pop-loading" aria-label="Looking it up">
+                          <i />
+                          <i />
+                          <i />
+                        </span>
+                      )}
                       {pop.help && (
                         <>
                           <span className="pop-meaning">{pop.help.meaning}</span>
@@ -538,7 +557,16 @@ export function Reader(props: {
 
       {phase === 'question' && (
         <div className="question">
-          {qs.loading && <p className="muted">Thinking of a question…</p>}
+          {!qs.check && (
+            <button className="q-skip" onClick={nextPage}>
+              {last ? 'Skip and finish' : 'Skip question'} →
+            </button>
+          )}
+          {qs.loading && (
+            <p className="muted q-loading">
+              Getting a question ready <span className="pop-loading"><i /><i /><i /></span>
+            </p>
+          )}
           {!qs.loading && !qs.q && (
             <div className="q-row">
               <p>Ready for the next page?</p>

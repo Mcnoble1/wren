@@ -15,6 +15,7 @@ import { Maker } from './ui/Maker';
 import { Avatar, Shelf, WhoReading } from './ui/Home';
 import { Reader } from './ui/Reader';
 import { Teacher } from './ui/Teacher';
+import { CloseButton } from './ui/Modal';
 
 type Screen = { name: 'who' } | { name: 'shelf' } | { name: 'read'; story: Story } | { name: 'make' } | { name: 'teacher'; tab?: 'class' | 'settings' };
 
@@ -147,7 +148,7 @@ export default function App() {
     const s = await deviceSpeechStatus();
     setDeviceSpeech(s);
     if (ok && s === 'available') chooseSpeech('device');
-    else setToast("On-device listening couldn't be set up in this browser. A grown-up can choose Chrome's speech on the Grown-ups page.");
+    else setToast("On-device listening couldn't be set up in this browser. A grown-up can change this in Setup & privacy.");
   };
 
   const chooseSpeech = (m: SpeechMode) => {
@@ -255,14 +256,14 @@ export default function App() {
       {engineError && <div className="banner warn">{engineError}</div>}
       {speechMode === 'simulated' && screen.name === 'read' && (
         <div className="banner">
-          <b>Practice reader:</b> Wren is reading by itself.{' '}
+          <b>Practice mode:</b> Wren reads the page by itself.{' '}
           {deviceSpeech === 'available' ? (
             <button className="link" onClick={() => chooseSpeech('device')}>
               Use the microphone
             </button>
           ) : deviceSpeech === 'downloadable' ? (
             <button className="link" onClick={() => void installSpeech()}>
-              Set up the microphone (one-time download, voices stay on this computer)
+              Set up the microphone
             </button>
           ) : deviceSpeech === 'downloading' ? (
             <span>Setting up the microphone…</span>
@@ -390,8 +391,9 @@ export default function App() {
 
       {showHow && <HowItWorks log={log} onClose={() => setShowHow(false)} />}
       {toast && (
-        <div className="toast" role="alert" onClick={() => setToast(null)}>
-          {toast}
+        <div className="toast" role="alert">
+          <span>{toast}</span>
+          <CloseButton className="on-dark" onClick={() => setToast(null)} />
         </div>
       )}
       <ToastTimer toast={toast} clear={() => setToast(null)} />
