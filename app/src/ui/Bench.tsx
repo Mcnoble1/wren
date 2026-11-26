@@ -33,7 +33,7 @@ export function BenchCard({ engine, device }: { engine: Engine; device: DeviceSt
         Wren's mix. Takes a few minutes.
       </p>
       {!judge && <p className="note">Connect Firebase to compare Gemini Nano and the cloud. Rules only for now.</p>}
-      {judge && !nano && <p className="note">Gemini Nano isn't ready on this computer, so only the rules and the cloud will run.</p>}
+      {judge && !nano && <p className="note">Gemini Nano isn't ready on this device, so only the rules and the cloud will run.</p>}
       <div className="row-btns">
         <button className="btn btn-primary" onClick={() => void start()} disabled={busy !== null}>
           {busy ? 'Running…' : rows.length ? 'Run again' : 'Run the accuracy check'}

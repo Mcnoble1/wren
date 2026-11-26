@@ -43,7 +43,7 @@ export function AddReaders({ onAdd, compact }: { onAdd: (names: string, level: L
       <label className="field">
         <span>{compact ? 'First names' : "Children's first names"}</span>
         <textarea data-autofocus={compact || undefined} rows={compact ? 3 : 4} value={names} onChange={(e) => setNames(e.target.value)} placeholder={'One name per line, or paste your class list\nAda\nTolu\nMusa'} />
-        <small>First names only. They are saved on this computer, nowhere else.</small>
+        <small>First names only. Saved on this device, nowhere else.</small>
       </label>
       <div className="field">
         <span>Starting level</span>
@@ -248,24 +248,30 @@ function ProductShot() {
       <div className="shot-card shot-help">
         <b>busy</b>
         <span>full of people and cars</span>
-        <small>Gemini Nano · on this laptop · 180 ms</small>
+        <small>Gemini Nano · on this device · 180 ms</small>
       </div>
     </div>
   );
 }
 
 const STEPS = [
-  { n: '1', h: 'A child reads aloud', p: 'They pick their name and a book at their level, and read to the laptop. Hard words are a tap away.' },
-  { n: '2', h: 'Wren follows every word', p: 'Speech recognition and Gemini Nano run on the laptop. Wren notes skipped words, swaps, sounding out and self-corrections.' },
-  { n: '3', h: 'You get a running record', p: 'Accuracy, words per minute, understanding, the exact mistakes and a level to move to. Ready before the next child sits down.' },
+  { n: '1', h: 'A child reads aloud', p: 'Pick a name, pick a book, read. Any hard word is one tap away.' },
+  { n: '2', h: 'Wren follows every word', p: 'It catches skips, swaps, sounding out and self-corrections.' },
+  { n: '3', h: 'You get the record', p: 'Accuracy, speed, understanding, and what to teach next.' },
 ];
 
 const FEATURES = [
-  { h: 'Running records', p: 'The page as the child read it, with missed words struck through. Print it or export the class to CSV.', icon: 'record' },
-  { h: 'Error analysis', p: 'Meaning, structure and visual cues for every mistake, summed up as one thing to teach next.', icon: 'msv' },
-  { h: 'Practice books', p: "Turn the class's tricky words into a new levelled story. Six books set in Lagos, Kano and beyond come built in.", icon: 'book' },
-  { h: 'Private and offline', p: 'Voices and answers never leave the laptop. No accounts. Reading keeps working when the internet drops.', icon: 'lock' },
+  { h: 'Running records', p: 'Every mistake, on the page. Print it, or export the class.', icon: 'record' },
+  { h: 'Error analysis', p: 'Meaning, structure and visual cues, summed up in one line.', icon: 'msv' },
+  { h: 'Books, read aloud', p: "New stories from the class's tricky words, read in a warm Gemini voice.", icon: 'book' },
+  { h: 'Private by design', p: "Children's voices and answers stay on the device. No accounts.", icon: 'lock' },
 ] as const;
+
+const DEVICES = [
+  { h: 'Laptop with Chrome', p: 'Gemini Nano runs on the device: instant, free, offline.', tag: 'On device' },
+  { h: 'Tablet or phone', p: 'Gemini in the cloud helps with words and books. Answers are still checked on the device.', tag: 'Hybrid' },
+  { h: 'No internet', p: 'Reading, records and answer checks keep going.', tag: 'Offline' },
+];
 
 function FeatureIcon({ icon }: { icon: (typeof FEATURES)[number]['icon'] }) {
   const paths: Record<string, ReactNode> = {
@@ -310,8 +316,7 @@ function Landing(props: { onAdd: (names: string, level: Level) => void; onTry: (
           <p className="kicker">Running records for primary classrooms</p>
           <h1>Hear every child read.</h1>
           <p className="hero-sub">
-            Children read aloud to one shared laptop. Wren follows each word and writes the running record a teacher would: accuracy, words per minute, the mistakes and
-            what to teach next.
+            Children read aloud. Wren listens, helps with hard words, and writes the running record for you.
           </p>
           <div className="hero-ctas">
             <button className="btn btn-primary big" onClick={props.onDemo}>
@@ -322,7 +327,7 @@ function Landing(props: { onAdd: (names: string, level: Level) => void; onTry: (
             </button>
           </div>
           <p className="hero-note">
-            Free · no sign-up · desktop Chrome ·{' '}
+            Free · no sign-up · laptop, tablet or phone ·{' '}
             <button className="link" onClick={props.onTry}>
               or just read a book
             </button>
@@ -334,20 +339,20 @@ function Landing(props: { onAdd: (names: string, level: Level) => void; onTry: (
       <section className="proof">
         <div>
           <b>94%</b>
-          <span>of children's answers judged correctly, on the laptop</span>
+          <span>of answers judged right, on the device</span>
         </div>
         <div>
           <b>0</b>
-          <span>children's words or voices sent to the cloud</span>
+          <span>children's words sent to the cloud</span>
         </div>
         <div>
           <b>Offline</b>
-          <span>reading, word help and answer checks keep working</span>
+          <span>keeps working without internet</span>
         </div>
       </section>
 
       <section className="steps">
-        <h2>From reading aloud to a record, in one sitting</h2>
+        <h2>Three steps, one sitting</h2>
         <ol>
           {STEPS.map((s) => (
             <li key={s.n}>
@@ -371,16 +376,28 @@ function Landing(props: { onAdd: (names: string, level: Level) => void; onTry: (
         ))}
       </section>
 
+      <section className="devices">
+        <h2>Works on what your school already has</h2>
+        <div className="device-grid">
+          {DEVICES.map((d) => (
+            <div key={d.h} className="device">
+              <span className="tag">{d.tag}</span>
+              <h3>{d.h}</h3>
+              <p>{d.p}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       <section className="setup" id="setup">
         <div className="setup-copy">
           <h2>Add your class</h2>
-          <p>Paste a class list or type a few first names. Everything is saved in this browser, on this laptop.</p>
+          <p>Paste a class list or type first names. Saved on this device only.</p>
           <p className="muted">
             Just looking?{' '}
             <button className="link" onClick={props.onDemo}>
               Open the demo class
-            </button>{' '}
-            with six readers and a week of readings.
+            </button>
           </p>
         </div>
         <div className="card">

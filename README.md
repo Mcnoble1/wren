@@ -4,11 +4,11 @@
 
 A child reads a book out loud. Wren follows along word by word, helps with hard words and asks about the story. The teacher gets what a reading specialist would write down while listening: accuracy, words correct per minute, which words were missed and what was said instead, whether the child understood, and whether to move them up a level.
 
-In many classrooms one teacher has 40 or more children and can listen to each one read for a few minutes a term. Wren runs on one shared laptop, mostly offline, and keeps children's voices and answers on that laptop.
+In many classrooms one teacher has 40 or more children and can listen to each one read for a few minutes a term. Wren runs on a shared laptop, tablet or phone, mostly offline, and keeps children's voices and answers on that device.
 
 Built for **#BuildHybridAI 2026** with **Firebase AI Logic** hybrid inference (Web, Chrome).
 
-**Try it: https://wren-b54d0.web.app** (desktop Chrome). Click **See a demo class** to explore six readers with a week of readings, or **Just try it first** to read a book yourself.
+**Try it: https://wren-b54d0.web.app** (any modern browser; Gemini Nano needs desktop Chrome). Click **See a demo class** to explore six readers with a week of readings, or **or just read a book** to read one yourself.
 
 ## What a teacher gets
 
@@ -18,11 +18,11 @@ Built for **#BuildHybridAI 2026** with **Firebase AI Logic** hybrid inference (W
 - **Practice words** across the class, and a **practice book**: Gemini writes a new story that uses those words, with no names or voices sent.
 - **CSV export** of every reading.
 
-Children see none of this: just books, a bird that listens, and stars.
+Children see none of this: just books, a bird that listens, a warm voice that reads with them, and stars.
 
 ## Why hybrid
 
-Following a child's reading is many small, quick, private jobs, so they stay on the device. Writing a new book is a big, occasional job with no child data in it, so it goes to the cloud.
+Following a child's reading is many small, quick, private jobs, so they stay on the device. Writing a new book, or reading one aloud in a natural voice, is a big job with no child data in it, so it goes to the cloud.
 
 | Job | Where it runs | Why |
 |---|---|---|
@@ -33,10 +33,21 @@ Following a child's reading is many small, quick, private jobs, so they stay on 
 | Error analysis | Gemini Nano (`ONLY_ON_DEVICE`) | Contains what the child said |
 | Write a new book | Gemini in the cloud (`PREFER_IN_CLOUD`); offline, Nano writes a shorter one | Quality. The child's name is sent as `{{HERO}}` and put back on the laptop |
 | Draw the pictures | Cloud image model; built-in drawings as the fallback | Nano can't draw |
+| Read the page aloud | Gemini text-to-speech (`gemini-3.1-flash-tts-preview`), cloud only; audio saved on the device | A natural voice. Only book text is sent, never a book with a child's name in it; saved pages replay offline, and the device voice is the fallback |
 
 The table lives in [`app/src/core/policy.ts`](app/src/core/policy.ts) and is pinned by tests. Wren reads `inferenceSource` from every response, and **Setup & privacy** keeps a tally of what ran where this session, including "children's words sent to the cloud: 0".
 
-Firebase: **AI Logic** (hybrid inference), **App Check** (reCAPTCHA Enterprise), **Remote Config** (model names, matching strictness, image switch, page limits), **Hosting**.
+Firebase: **AI Logic** (hybrid inference and text-to-speech), **App Check** (reCAPTCHA Enterprise), **Remote Config** (model names, TTS model and voice, matching strictness, image switch, page limits), **Hosting**.
+
+### On every device
+
+| Device | What runs where |
+|---|---|
+| Laptop with Chrome | Gemini Nano on the device for word help, questions, answer checks and error analysis |
+| Tablet or phone | `PREFER_ON_DEVICE` jobs fall back to Gemini in the cloud (book text only). `ONLY_ON_DEVICE` jobs fall back to code on the device, so children's answers still never leave it |
+| Offline | Reading, records, answer checks and saved read-aloud pages keep working |
+
+Listening uses on-device speech recognition where the browser has it. Elsewhere a grown-up can allow the browser's speech service, or use the practice reader.
 
 ## How accurate is it?
 
@@ -61,9 +72,9 @@ npm run bench    # reading-tracker and answer-rules benchmarks → eval/
 
 For live Gemini, copy `app/.env.example` to `app/.env.local` and fill in your Firebase web app config and reCAPTCHA Enterprise site key. For local development set `VITE_APPCHECK_DEBUG=true` and register the debug token printed in the console.
 
-**Gemini Nano:** desktop Chrome with the Prompt API available (`chrome://flags/#prompt-api-for-gemini-nano-multimodal-input`). Without Nano, Wren still works: answers are checked by rules and word help comes from the cloud.
+**Gemini Nano:** desktop Chrome with the Prompt API available (`chrome://flags/#prompt-api-for-gemini-nano-multimodal-input`). Without Nano (Safari, phones, tablets), Wren still works: answers are checked by rules and word help comes from the cloud.
 
-**On-device listening:** Chrome's on-device speech pack. Click **Install** in the top bar. Without a microphone, choose **Pretend reader**.
+**On-device listening:** Chrome's on-device speech pack. Click **Set up** next to Microphone in **Setup & privacy**. Without a microphone, choose **Practice reader**.
 
 ## Project layout
 
@@ -80,7 +91,7 @@ eval/              benchmark results
 
 - Children's names, answers and reading records (no audio is ever saved) are stored only in the browser on that laptop (`localStorage`). There is no account and no server database.
 - Speech is recognised on the device unless a grown-up chooses cloud listening.
-- The cloud sees only story requests (with the hero's name replaced by `{{HERO}}`) and practice-word lists.
+- The cloud sees only story requests (with the hero's name replaced by `{{HERO}}`), practice-word lists, words a child taps when there's no Nano, and the text of book pages to read aloud (never a book with a child's name in it).
 
 ## License
 

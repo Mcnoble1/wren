@@ -53,7 +53,7 @@ export function Maker(props: {
     try {
       const r = await engine.writeStory(masked, !online);
       props.onRan(r);
-      set(1, { state: 'done', where: r.where, ms: r.ms, label: r.where === 'on_device' ? 'Written by Gemini Nano on this computer' : 'Written by Gemini in the cloud' });
+      set(1, { state: 'done', where: r.where, ms: r.ms, label: r.where === 'on_device' ? 'Written by Gemini Nano on this device' : 'Written by Gemini in the cloud' });
       const story = sanitizeStory(r.data, req, r.where === 'on_device' ? 'on_device' : 'in_cloud', `s-${Date.now().toString(36)}`);
       set(2, { state: 'done', where: 'code_on_device' });
 
@@ -110,7 +110,7 @@ export function Maker(props: {
           <label className="field">
             <span>Who is the hero?</span>
             <input value={req.hero} maxLength={24} onChange={(e) => setReq({ ...req, hero: e.target.value })} placeholder="Your name" />
-            <small className="private">This name stays on this computer. The cloud only ever sees {masked.hero}.</small>
+            <small className="private">This name stays on this device. The cloud only ever sees {masked.hero}.</small>
           </label>
 
           <div className="field">
@@ -156,16 +156,16 @@ export function Maker(props: {
           <button className="btn btn-primary big" disabled={busy || !canWrite || !req.hero.trim()} onClick={() => void create()}>
             {busy ? 'Making your story…' : 'Make my story'}
           </button>
-          {!canWrite && <p className="warn">No internet and no Gemini Nano on this computer, so a new story can't be written right now. The books on the shelf still work.</p>}
-          {!online && nano && <p className="muted">No internet: Gemini Nano will write a shorter story on this computer.</p>}
+          {!canWrite && <p className="warn">No internet and no Gemini Nano on this device, so a new story can't be written right now. The books on the shelf still work.</p>}
+          {!online && nano && <p className="muted">No internet: Gemini Nano will write a shorter story on this device.</p>}
         </div>
 
         <aside className="packet">
-          <h3>What leaves this computer</h3>
+          <h3>What leaves this device</h3>
           <pre>{JSON.stringify({ level: masked.level, place: masked.place, friend: masked.friend, theme: masked.theme, hero: masked.hero }, null, 2)}</pre>
           <p className="muted">
             {online ? 'Gemini in the cloud writes the story about ' : 'Nothing: offline, Gemini Nano writes it here about '}
-            <code>{masked.hero}</code>. Wren puts <b>{req.hero || 'the name'}</b> back in on this computer.
+            <code>{masked.hero}</code>. Wren puts <b>{req.hero || 'the name'}</b> back in on this device.
           </p>
           {stages && (
             <ol className="stages">

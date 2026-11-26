@@ -248,7 +248,8 @@ export default function App() {
         {!online && <span className="chip chip-warn">Offline</span>}
         <nav className="top-actions">
           <button className="btn btn-ghost" onClick={() => setScreen({ name: 'teacher' })}>
-            Teachers &amp; parents
+            <span className="lbl-long">Teachers &amp; parents</span>
+            <span className="lbl-short">Grown-ups</span>
           </button>
         </nav>
       </header>

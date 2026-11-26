@@ -28,6 +28,10 @@ export interface Settings {
   cloudModel: string;
   imageModel: string;
   maxPages: number;
+  /** Gemini text-to-speech for "Hear it" */
+  readAloud: boolean;
+  ttsModel: string;
+  ttsVoice: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -36,6 +40,9 @@ export const DEFAULT_SETTINGS: Settings = {
   cloudModel: 'gemini-3.5-flash-lite',
   imageModel: 'gemini-2.5-flash-image',
   maxPages: 6,
+  readAloud: true,
+  ttsModel: 'gemini-3.1-flash-tts-preview',
+  ttsVoice: 'Sulafat',
 };
 
 export interface Engine {
@@ -56,6 +63,8 @@ export interface Engine {
   writeStory(req: StoryRequest, short: boolean): Promise<Ran<unknown>>;
   /** ONLY_IN_CLOUD. Resolves to null when pictures are off or unavailable. */
   drawPicture(prompt: string): Promise<Ran<string | null>>;
+  /** ONLY_IN_CLOUD Gemini text-to-speech. Book text only. Resolves with null data when read-aloud is off. */
+  narrate?(text: string): Promise<Ran<{ audio: string; mime: string } | null>>;
   settings(): Promise<Settings>;
   /**
    * Benchmark only: ask one model to judge an answer with the strict prompt.

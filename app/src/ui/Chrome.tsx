@@ -136,8 +136,7 @@ export function HowItWorks({ log, onClose }: { log: LogEntry[]; onClose: () => v
           <CloseButton onClick={onClose} />
         </header>
         <p className="lede">
-          Listening to a child read means many small, quick, private jobs. Those stay on this computer with <b>Gemini Nano</b>. Writing and drawing new books is a big, occasional job, so it goes to <b>Gemini in the cloud</b>, and the
-          child's name never goes with it.
+          Small, private jobs stay on this device with <b>Gemini Nano</b>. Big jobs with no child data (writing, drawing and reading books aloud) go to <b>Gemini in the cloud</b>.
         </p>
         <table className="policy">
           <thead>

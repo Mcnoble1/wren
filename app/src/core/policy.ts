@@ -4,7 +4,7 @@
  * tests pin it so a refactor can't quietly send a child's words to the cloud.
  */
 
-export type Job = 'follow' | 'wordHelp' | 'question' | 'checkAnswer' | 'analyseErrors' | 'writeStory' | 'drawPicture';
+export type Job = 'follow' | 'wordHelp' | 'question' | 'checkAnswer' | 'analyseErrors' | 'writeStory' | 'drawPicture' | 'narrate';
 
 /** Firebase AI Logic inference modes we use, plus non-AI paths. */
 export type Route =
@@ -35,7 +35,7 @@ export const POLICY: Record<Job, JobPolicy> = {
     data: "the child's voice",
     childData: true,
     route: 'SPEECH_ON_DEVICE',
-    fallback: 'Chrome speech in the cloud only if the parent allows it; otherwise "tap each word" mode',
+    fallback: "The browser's speech service only if a parent or school allows it; otherwise the practice reader",
     why: 'Has to keep up with a child in under a second, many times a minute, and a voice is personal.',
   },
   wordHelp: {
@@ -44,7 +44,7 @@ export const POLICY: Record<Job, JobPolicy> = {
     data: 'one word from the book',
     childData: false,
     route: 'PREFER_ON_DEVICE',
-    fallback: 'Gemini in the cloud when this computer has no Gemini Nano; the book glossary when offline',
+    fallback: 'Gemini in the cloud when this device has no Gemini Nano; the book glossary when offline',
     why: 'A child taps many words. On the device each answer is instant, free and works with no internet.',
   },
   question: {
@@ -92,9 +92,18 @@ export const POLICY: Record<Job, JobPolicy> = {
     fallback: 'Built-in drawings made from the same scene description',
     why: 'Gemini Nano cannot draw. Pictures are optional, so offline the book still works.',
   },
+  narrate: {
+    job: 'narrate',
+    label: 'Read the page aloud',
+    data: 'the printed page of a book (never a book with a child\'s name in it)',
+    childData: false,
+    route: 'ONLY_IN_CLOUD',
+    fallback: "Saved audio plays offline; otherwise the device's own voice",
+    why: 'A natural voice is a cloud job (Gemini text-to-speech). Each page is saved on the device after the first time.',
+  },
 };
 
-export const JOBS: Job[] = ['follow', 'wordHelp', 'question', 'checkAnswer', 'analyseErrors', 'writeStory', 'drawPicture'];
+export const JOBS: Job[] = ['follow', 'wordHelp', 'question', 'checkAnswer', 'analyseErrors', 'writeStory', 'drawPicture', 'narrate'];
 
 /** True if this route is allowed to send data off the device at all. */
 export function mayUseCloud(job: Job): boolean {

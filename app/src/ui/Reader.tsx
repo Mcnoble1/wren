@@ -5,7 +5,13 @@ import { measure, type AnswerRecord, type PageRecord } from '../core/record';
 import { LEVELS, type Question, type Story } from '../core/story';
 import { isSightWord, sightHelp } from '../core/sightWords';
 import { collapseRepeats, namesIn, normWord, pageTokens, speechWords, type PageToken, type Strictness } from '../core/text';
-import { createListener, createSimulatedReader, say, stopSaying, type Listener, type SpeechMode } from '../engine/speech';
+import { createListener, createSimulatedReader, say, stopSaying as stopVoice, type Listener, type SpeechMode } from '../engine/speech';
+import { pageAudio, playPage, primeAudio, stopAudio } from '../engine/narrate';
+
+const stopSaying = () => {
+  stopVoice();
+  stopAudio();
+};
 import type { ReadRecord } from '../engine/store';
 import type { Engine, Ran, WordHelp, Where } from '../engine/types';
 import { MicIcon, SpeakerIcon, WhereBadge } from './Chrome';
@@ -266,18 +272,52 @@ export function Reader(props: {
     }
   };
 
-  const hearPage = () => {
+  const [voiceLoading, setVoiceLoading] = useState(false);
+  const [hearing, setHearing] = useState(false);
+  const highlight = useCallback(
+    (c: number) => {
+      let k = 0;
+      while (k + 1 < offsets.length && offsets[k + 1] <= c) k++;
+      setKaraoke(k);
+    },
+    [offsets],
+  );
+  useEffect(() => {
+    setHearing(false);
+    return () => stopAudio();
+  }, [pageIdx]);
+  // A book with a child's name in it is never sent to the cloud voice.
+  const cloudVoice = !story.hero;
+  const hearPage = async () => {
     stopListening();
     setPop(null);
-    say(page.text, {
-      rate: 0.8,
-      onWord: (c) => {
-        let k = 0;
-        while (k + 1 < offsets.length && offsets[k + 1] <= c) k++;
-        setKaraoke(k);
-      },
-      onEnd: () => setKaraoke(null),
-    });
+    if (hearing) {
+      stopSaying();
+      setHearing(false);
+      setKaraoke(null);
+      return;
+    }
+    const done = () => {
+      setHearing(false);
+      setKaraoke(null);
+    };
+    setHearing(true);
+    let blob: Blob | null = null;
+    const deviceVoice = () => say(page.text, { rate: 0.8, onWord: highlight, onEnd: done });
+    if (cloudVoice) {
+      primeAudio();
+      setVoiceLoading(true);
+      blob = await within(pageAudio(engine, page.text, onRan), 15000).catch(() => null);
+      setVoiceLoading(false);
+    }
+    if (blob) {
+      playPage(blob, page.text, highlight, done, deviceVoice);
+      // Listening to the book: get the next page's voice ready too.
+      const next = story.pages[pageIdx + 1];
+      if (next) void pageAudio(engine, next.text, onRan);
+    } else {
+      deviceVoice();
+    }
   };
 
   const tries = answers[pageIdx]?.tries ?? 0;
@@ -525,12 +565,12 @@ export function Reader(props: {
 
       {phase === 'reading' && (
         <div className="controls">
-          <button className="btn btn-ghost" onClick={hearPage}>
-            <SpeakerIcon /> Hear it
+          <button className={`btn btn-ghost hear ${hearing ? 'on' : ''}`} onClick={() => void hearPage()} aria-pressed={hearing}>
+            <SpeakerIcon /> {voiceLoading ? 'Getting ready…' : hearing ? 'Stop' : 'Hear it'}
           </button>
           <button className={`mic ${listening ? 'on' : ''}`} onClick={listening ? stopListening : startListening} aria-pressed={listening} aria-label={listening ? 'Stop listening' : 'Start reading aloud'}>
             <MicIcon />
-            <span>{listening ? 'Listening…' : heard ? 'Keep reading' : 'Read to me'}</span>
+            <span>{listening ? 'Listening…' : heard ? 'Keep reading' : 'Start reading'}</span>
           </button>
           {nearEnd ? (
             <button className="btn btn-primary" onClick={finishPage}>
@@ -611,7 +651,7 @@ export function Reader(props: {
                   </p>
                   {ai && qs.checkWhere && (
                     <span className="private-note">
-                      <WhereBadge where={qs.checkWhere} ms={qs.checkMs} /> Your answer stayed on this computer.
+                      <WhereBadge where={qs.checkWhere} ms={qs.checkMs} /> Your answer stayed on this device.
                     </span>
                   )}
                   {!qs.check.ok && tries >= 2 && (

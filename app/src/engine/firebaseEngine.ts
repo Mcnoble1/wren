@@ -23,7 +23,7 @@ import {
 } from 'firebase/ai';
 import { fetchAndActivate, getBoolean, getNumber, getRemoteConfig, getString } from 'firebase/remote-config';
 import { ANSWER_SCHEMA, checkByKeywords, FEEDBACK_SCHEMA, judgeAnswer, tidyFeedback, tidyText } from '../core/answer';
-import { answerPrompt, feedbackPrompt, MISCUE_SCHEMA, miscuePrompt, QUESTION_SCHEMA, questionPrompt, storyPrompt, WORD_SCHEMA, wordPrompt } from '../core/prompts';
+import { answerPrompt, feedbackPrompt, MISCUE_SCHEMA, miscuePrompt, QUESTION_SCHEMA, narrationPrompt, questionPrompt, storyPrompt, WORD_SCHEMA, wordPrompt } from '../core/prompts';
 import { STORY_SCHEMA, type Question } from '../core/story';
 import { speechWords, type Strictness } from '../core/text';
 import type { FirebaseEnv } from './config';
@@ -78,6 +78,9 @@ export async function createFirebaseEngine(env: FirebaseEnv): Promise<Engine> {
     cloud_model: env.cloudModel ?? DEFAULT_SETTINGS.cloudModel,
     image_model: env.imageModel ?? DEFAULT_SETTINGS.imageModel,
     max_pages: DEFAULT_SETTINGS.maxPages,
+    read_aloud: DEFAULT_SETTINGS.readAloud,
+    tts_model: DEFAULT_SETTINGS.ttsModel,
+    tts_voice: DEFAULT_SETTINGS.ttsVoice,
   };
   const rcReady = fetchAndActivate(rc).catch((e) => {
     console.info('[wren] Remote Config fetch failed, using defaults', e);
@@ -93,6 +96,9 @@ export async function createFirebaseEngine(env: FirebaseEnv): Promise<Engine> {
       cloudModel: getString(rc, 'cloud_model') || DEFAULT_SETTINGS.cloudModel,
       imageModel: getString(rc, 'image_model') || DEFAULT_SETTINGS.imageModel,
       maxPages: getNumber(rc, 'max_pages') || DEFAULT_SETTINGS.maxPages,
+      readAloud: getBoolean(rc, 'read_aloud'),
+      ttsModel: getString(rc, 'tts_model') || DEFAULT_SETTINGS.ttsModel,
+      ttsVoice: getString(rc, 'tts_voice') || DEFAULT_SETTINGS.ttsVoice,
     };
   };
   const cfg = settings();
@@ -139,6 +145,14 @@ export async function createFirebaseEngine(env: FirebaseEnv): Promise<Engine> {
   const imageModel = getGenerativeModel(ai, {
     model: cfg.imageModel,
     generationConfig: { responseModalities: [ResponseModality.TEXT, ResponseModality.IMAGE] },
+  });
+
+  const ttsModel = getGenerativeModel(ai, {
+    model: cfg.ttsModel,
+    generationConfig: {
+      responseModalities: [ResponseModality.AUDIO],
+      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: cfg.ttsVoice } } },
+    },
   });
 
   async function runJson(model: GenerativeModel, prompt: string): Promise<{ data: unknown; where: Where; ms: number }> {
@@ -250,6 +264,20 @@ export async function createFirebaseEngine(env: FirebaseEnv): Promise<Engine> {
         ms: Math.round(performance.now() - t0),
         data: part ? `data:${part.mimeType};base64,${part.data}` : null,
         sent: 'a scene description (no names)',
+      };
+    },
+
+    async narrate(text) {
+      if (!settings().readAloud) return { job: 'narrate', where: 'built_in', ms: 0, data: null };
+      const t0 = performance.now();
+      const res = (await ttsModel.generateContent(narrationPrompt(text))).response;
+      const part = res.inlineDataParts()?.[0]?.inlineData;
+      return {
+        job: 'narrate',
+        where: part ? 'in_cloud' : 'built_in',
+        ms: Math.round(performance.now() - t0),
+        data: part ? { audio: part.data, mime: part.mimeType } : null,
+        sent: 'the page text',
       };
     },
 

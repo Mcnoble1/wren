@@ -598,18 +598,18 @@ function SettingsView(props: TeacherProps) {
   };
   const nanoText =
     props.device === 'available'
-      ? 'Ready on this computer'
+      ? 'Ready on this device'
       : props.progress !== null
         ? `Downloading… ${Math.round(props.progress * 100)}%`
         : props.device === 'unavailable'
-          ? 'Not available in this browser. Wren uses Gemini in the cloud for word help and questions, and simple rules for answers.'
+          ? 'Not on this device. Word help uses Gemini in the cloud; answers are checked by rules here.'
           : 'Not downloaded yet';
   return (
     <div className="t-body">
       {dialog}
       <div className="gu-grid">
         <div className="card">
-          <h3>Setup on this computer</h3>
+          <h3>This device</h3>
           <div className="setup-row">
             <span className={`dot ${props.device === 'available' ? 'on' : 'off'}`} />
             <div>
@@ -627,9 +627,9 @@ function SettingsView(props: TeacherProps) {
             <div>
               <b>Microphone</b>
               <small>
-                {biasingSupported() ? 'Word hints on: the microphone is told which words are on the page. ' : 'Word hints not available in this browser. '}
+                {props.speechMode === 'device' ? 'Listening on this device' : props.deviceSpeech === 'downloadable' ? 'Needs a one-time download' : props.speechMode === 'cloud' ? "Using the browser's speech service" : 'Practice reader (no microphone)'}
+                {biasingSupported() && props.speechMode === 'device' ? ' · knows the words on the page' : ''}
               </small>
-              <small>{props.speechMode === 'device' ? 'Listening on this computer' : props.deviceSpeech === 'downloadable' ? 'Needs a one-time download' : props.speechMode === 'cloud' ? "Using Chrome's speech service" : 'Practice reader (no microphone)'}</small>
             </div>
             {props.deviceSpeech === 'downloadable' && (
               <button className="btn btn-primary small" onClick={props.onInstallSpeech}>
@@ -640,15 +640,15 @@ function SettingsView(props: TeacherProps) {
           <div className="radio">
             <label>
               <input type="radio" checked={props.speechMode === 'device'} disabled={props.deviceSpeech !== 'available'} onChange={() => props.onSpeechMode('device')} />
-              Listen on this computer <small>(recommended: voices never leave the computer)</small>
+              On this device <small>(voices never leave it)</small>
             </label>
             <label>
               <input type="radio" checked={props.speechMode === 'cloud'} disabled={!props.speechSupported} onChange={() => props.onSpeechMode('cloud')} />
-              Chrome's speech service <small>(audio goes to Google; only with a parent's or school's permission)</small>
+              Browser speech service <small>(audio goes to Google or Apple; ask a parent or the school first)</small>
             </label>
             <label>
               <input type="radio" checked={props.speechMode === 'simulated'} onChange={() => props.onSpeechMode('simulated')} />
-              Practice reader <small>(no microphone: Wren reads by itself, for trying the app)</small>
+              Practice reader <small>(no microphone: Wren reads by itself)</small>
             </label>
           </div>
         </div>
@@ -656,10 +656,10 @@ function SettingsView(props: TeacherProps) {
         <div className="card">
           <h3>Privacy &amp; AI</h3>
           <ul className="plain">
-            <li>Children's voices are turned into words by Chrome's speech recognition on this computer. No audio is saved. (Choosing Chrome's speech service sends audio to Google instead.)</li>
-            <li>Their reading mistakes and answers are checked here, by Wren's code and Gemini Nano. They are never sent to the cloud.</li>
-            <li>New books are written by Gemini in the cloud from a level, a place and a theme. The child's name is replaced by a placeholder before anything is sent, and added back here.</li>
-            <li>Names and reading records are saved in this browser only. There are no accounts.</li>
+            <li>Voices are heard on this device. No audio is saved.</li>
+            <li>Answers and reading mistakes are checked here, never in the cloud.</li>
+            <li>The cloud only writes and reads books aloud. A child's name is never sent.</li>
+            <li>Names and records stay in this browser. No accounts.</li>
           </ul>
           <div className="row-btns">
             <button className="btn btn-ghost" onClick={props.onShowAI}>
@@ -667,13 +667,13 @@ function SettingsView(props: TeacherProps) {
             </button>
           </div>
           <label className="switch">
-            <input type="checkbox" checked={props.aiDetails} onChange={(e) => props.onAiDetails(e.target.checked)} /> Show where each AI answer came from on the reading screens
+            <input type="checkbox" checked={props.aiDetails} onChange={(e) => props.onAiDetails(e.target.checked)} /> Show where each AI answer came from
           </label>
         </div>
 
         <div className="card">
           <h3>Records</h3>
-          <p className="muted">Download every reading as a spreadsheet, for your own records or a school report.</p>
+          <p className="muted">Every reading, as a spreadsheet.</p>
           <div className="row-btns">
             <button className="btn btn-ghost" onClick={exportCsv} disabled={props.records.length === 0}>
               Download CSV
@@ -681,7 +681,7 @@ function SettingsView(props: TeacherProps) {
             <button
               className="btn btn-ghost"
               onClick={async () => {
-                if (await ask({ title: 'Clear reading history?', body: 'This deletes every reading record saved on this computer. Download the CSV first if you need it.', confirm: 'Delete records', danger: true })) props.onClear();
+                if (await ask({ title: 'Clear reading history?', body: 'This deletes every reading saved on this device. Download the CSV first if you need it.', confirm: 'Delete records', danger: true })) props.onClear();
               }}
             >
               Clear reading history
@@ -694,9 +694,9 @@ function SettingsView(props: TeacherProps) {
         {props.demo && (
           <div className="card">
             <h3>Demo controls</h3>
-            <p className="muted">No Firebase project is set up, so Gemini is simulated. Flip these to see every route.</p>
+            <p className="muted">Gemini is simulated here. Flip these to see every route.</p>
             <label className="switch">
-              <input type="checkbox" checked={props.knobs.nano} onChange={(e) => props.onKnobs({ ...props.knobs, nano: e.target.checked })} /> Gemini Nano on this computer
+              <input type="checkbox" checked={props.knobs.nano} onChange={(e) => props.onKnobs({ ...props.knobs, nano: e.target.checked })} /> Gemini Nano on this device
             </label>
             <label className="switch">
               <input type="checkbox" checked={props.knobs.online} onChange={(e) => props.onKnobs({ ...props.knobs, online: e.target.checked })} /> Internet
@@ -718,8 +718,7 @@ function ErrorAnalysis({ r }: { r: ReadRecord }) {
       <h3>Error analysis</h3>
       <p className="cue-advice">{sum.advice}</p>
       <p className="muted small">
-        For each word {r.reader} got wrong: does what they said still make sense (<b>M</b>eaning), still sound right in the sentence (<b>S</b>tructure), and look like the
-        printed word (<b>V</b>isual)? M and S are judged by Gemini Nano on this computer; V is checked in code.
+        <b>M</b>eaning: still makes sense? <b>S</b>tructure: still fits the sentence? <b>V</b>isual: looks like the printed word? M and S by Gemini Nano on this device, V in code.
         {sum.substitutions > 0 && ` Substitutions: ${sum.substitutions} · M ${sum.meaning}/${sum.analysed} · S ${sum.structure}/${sum.analysed} · V ${sum.visual}/${sum.substitutions}.`}
         {sum.omissions > 0 && ` Words left out: ${sum.omissions}.`}
       </p>
@@ -799,7 +798,7 @@ function PracticeBook(props: TeacherProps & { words: string[] }) {
       ) : (
       <p className="muted">
         Wren writes a new Level {level} book that uses <b>{words.join(', ')}</b> again and again, and puts it on every child's shelf. Only these words and the level are sent to
-        Gemini in the cloud: no names and no voices. {props.online ? '' : 'Offline, Gemini Nano writes a shorter book on this computer.'}
+        Gemini in the cloud: no names and no voices. {props.online ? '' : 'Offline, Gemini Nano writes a shorter book on this device.'}
       </p>
       )}
       <div className="row-btns">

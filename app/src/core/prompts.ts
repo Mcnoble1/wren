@@ -99,3 +99,8 @@ Answer as JSON.`;
 export function picturePrompt(text: string, place: string, time: string): string {
   return `Children's picture-book illustration, warm flat shapes, soft paper texture, bright friendly colours, Nigerian setting (${place}, ${time}). Scene: ${text.replace(/\{\{HERO\}\}/g, 'a child')} No text or letters in the picture. Friendly, simple, uncluttered, wide format.`;
 }
+
+/** Gemini text-to-speech: the style goes in the prompt, the words are the book's. */
+export function narrationPrompt(text: string): string {
+  return `Read this page of a children's picture book aloud. Read slowly and warmly, like a kind Nigerian primary school teacher reading to a class of six-year-olds, with a short pause at each full stop. Say only the words of the page:\n\n${text}`;
+}
