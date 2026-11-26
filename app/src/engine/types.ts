@@ -1,3 +1,4 @@
+import type { Accent } from '../core/accent';
 import type { AnswerCheck } from '../core/answer';
 import type { Job } from '../core/policy';
 import type { Level, Question, StoryRequest } from '../core/story';
@@ -64,7 +65,7 @@ export interface Engine {
   /** ONLY_IN_CLOUD. Resolves to null when pictures are off or unavailable. */
   drawPicture(prompt: string): Promise<Ran<string | null>>;
   /** ONLY_IN_CLOUD Gemini text-to-speech. Book text only. Resolves with null data when read-aloud is off. */
-  narrate?(text: string): Promise<Ran<{ audio: string; mime: string } | null>>;
+  narrate?(text: string, accent?: Accent): Promise<Ran<{ audio: string; mime: string } | null>>;
   settings(): Promise<Settings>;
   /**
    * Benchmark only: ask one model to judge an answer with the strict prompt.

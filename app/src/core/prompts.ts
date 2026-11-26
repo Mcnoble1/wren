@@ -1,3 +1,4 @@
+import { accentLine, type Accent } from './accent';
 /**
  * Prompts. Kept short because Gemini Nano has a small context and answers
  * faster with less to read. Every prompt asks for JSON that matches a schema.
@@ -101,6 +102,6 @@ export function picturePrompt(text: string, place: string, time: string): string
 }
 
 /** Gemini text-to-speech: the style goes in the prompt, the words are the book's. */
-export function narrationPrompt(text: string): string {
-  return `Read this page of a children's picture book aloud. Read slowly and warmly, like a kind Nigerian primary school teacher reading to a class of six-year-olds, with a short pause at each full stop. Say only the words of the page:\n\n${text}`;
+export function narrationPrompt(text: string, accent: Accent = 'neutral'): string {
+  return `${accentLine(accent)} Read like a kind primary school teacher reading to a class of six-year-olds: slowly, clearly and warmly, with a short pause at each full stop. Say only these words:\n\n${text}`;
 }

@@ -46,6 +46,7 @@ Firebase: **AI Logic** (hybrid inference and text-to-speech), **App Check** (reC
 | Laptop with Chrome | Gemini Nano on the device for word help, questions, answer checks and error analysis |
 | Tablet or phone | `PREFER_ON_DEVICE` jobs fall back to Gemini in the cloud (book text only). `ONLY_ON_DEVICE` jobs fall back to code on the device, so children's answers still never leave it |
 | Offline | Reading, records, answer checks and saved read-aloud pages keep working |
+| Read-aloud accent | Follows the device's region (`en-NG` → Nigerian, `en-GB` → British…), neutral otherwise; changeable in **Grown-ups → This device** |
 
 Listening uses on-device speech recognition where the browser has it. Elsewhere a grown-up can allow the browser's speech service, or use the practice reader.
 

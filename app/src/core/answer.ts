@@ -67,6 +67,11 @@ export function judgeAnswer(answer: string, keywords: string[], page: string, qu
 
 const PRAISE = ['Yes! Well done.', 'That is right!', 'Great reading!', 'You got it!'];
 
+/** True for Wren's own fixed lines (no words from the child), which may use the cloud voice. */
+export function isStockFeedback(fb: string, hint = ''): boolean {
+  return PRAISE.includes(fb) || fb === 'Nice try! Look at the page again.' || (!!hint && fb === `Nice try! ${hint}`);
+}
+
 /** The answer check when Gemini Nano isn't available (rules only; "unsure" counts as not yet). */
 export function checkByKeywords(answer: string, keywords: string[], hint = '', page = '', question = ''): AnswerCheck {
   const ok = judgeAnswer(answer, keywords, page, question) === 'right';

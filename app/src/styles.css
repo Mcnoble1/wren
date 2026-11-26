@@ -2556,3 +2556,8 @@ textarea {
     font-size: 1.8rem;
   }
 }
+
+.accent-pick { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+.accent-pick select { font: inherit; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line, #d8cfbf); background: var(--card, #fff); color: inherit; }
+.dot.na { background: #b9ae9c; }
+.t-body .hint { margin: 10px 0 0; font-size: 0.92rem; color: var(--muted); }

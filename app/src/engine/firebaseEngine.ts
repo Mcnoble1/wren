@@ -267,10 +267,10 @@ export async function createFirebaseEngine(env: FirebaseEnv): Promise<Engine> {
       };
     },
 
-    async narrate(text) {
+    async narrate(text, accent) {
       if (!settings().readAloud) return { job: 'narrate', where: 'built_in', ms: 0, data: null };
       const t0 = performance.now();
-      const res = (await ttsModel.generateContent(narrationPrompt(text))).response;
+      const res = (await ttsModel.generateContent(narrationPrompt(text, accent))).response;
       const part = res.inlineDataParts()?.[0]?.inlineData;
       return {
         job: 'narrate',

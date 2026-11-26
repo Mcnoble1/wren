@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ACCENTS, accentChoice, accentFor, setAccentChoice, type AccentChoice } from '../core/accent';
 import { BAND_TEXT, band, cueSummary, findMiscues, isError, measure, suggestLevel, type Band, type Miscue, type PageRecord } from '../core/record';
 import { stars } from '../core/align';
 import { LEVELS, maskRequest, sanitizeStory, StoryError, type Level, type Story } from '../core/story';
@@ -602,7 +603,9 @@ function SettingsView(props: TeacherProps) {
       : props.progress !== null
         ? `Downloading… ${Math.round(props.progress * 100)}%`
         : props.device === 'unavailable'
-          ? 'Not on this device. Word help uses Gemini in the cloud; answers are checked by rules here.'
+          ? HANDHELD
+            ? 'Chrome on a laptop or desktop only, for now. Here, word help asks Gemini in the cloud (just the tapped word) and answers are checked by rules on this device.'
+            : 'Not in this browser. Word help asks Gemini in the cloud (just the tapped word); answers are checked by rules here.'
           : 'Not downloaded yet';
   return (
     <div className="t-body">
@@ -611,7 +614,7 @@ function SettingsView(props: TeacherProps) {
         <div className="card">
           <h3>This device</h3>
           <div className="setup-row">
-            <span className={`dot ${props.device === 'available' ? 'on' : 'off'}`} />
+            <span className={`dot ${props.device === 'available' ? 'on' : props.device === 'unavailable' ? 'na' : 'off'}`} />
             <div>
               <b>Gemini Nano (on-device model)</b>
               <small>{nanoText}</small>
@@ -623,7 +626,7 @@ function SettingsView(props: TeacherProps) {
             )}
           </div>
           <div className="setup-row">
-            <span className={`dot ${props.speechMode === 'device' ? 'on' : 'off'}`} />
+            <span className={`dot ${props.speechMode === 'device' ? 'on' : props.speechMode === 'cloud' || props.deviceSpeech === 'unavailable' ? 'na' : 'off'}`} />
             <div>
               <b>Microphone</b>
               <small>
@@ -640,7 +643,8 @@ function SettingsView(props: TeacherProps) {
           <div className="radio">
             <label>
               <input type="radio" checked={props.speechMode === 'device'} disabled={props.deviceSpeech !== 'available'} onChange={() => props.onSpeechMode('device')} />
-              On this device <small>(voices never leave it)</small>
+              On this device{' '}
+              <small>{props.deviceSpeech === 'unavailable' ? (HANDHELD ? '(Chrome on a laptop only, for now)' : '(not in this browser yet)') : '(voices never leave it)'}</small>
             </label>
             <label>
               <input type="radio" checked={props.speechMode === 'cloud'} disabled={!props.speechSupported} onChange={() => props.onSpeechMode('cloud')} />
@@ -651,12 +655,20 @@ function SettingsView(props: TeacherProps) {
               Practice reader <small>(no microphone: Wren reads by itself)</small>
             </label>
           </div>
+          {HANDHELD && props.speechMode === 'simulated' && props.speechSupported && (
+            <p className="hint">To hear a child read on this phone or tablet, choose <b>Browser speech service</b>.</p>
+          )}
+          <AccentPicker />
         </div>
 
         <div className="card">
           <h3>Privacy &amp; AI</h3>
           <ul className="plain">
-            <li>Voices are heard on this device. No audio is saved.</li>
+            <li>
+              {props.speechMode === 'cloud'
+                ? "Voices go to the browser's speech service to become words. Wren saves no audio."
+                : 'Voices are heard on this device. Wren saves no audio.'}
+            </li>
             <li>Answers and reading mistakes are checked here, never in the cloud.</li>
             <li>The cloud only writes and reads books aloud. A child's name is never sent.</li>
             <li>Names and records stay in this browser. No accounts.</li>
@@ -820,5 +832,34 @@ function PracticeBook(props: TeacherProps & { words: string[] }) {
       )}
       {state.error && <p className="warn-text">{state.error}</p>}
     </div>
+  );
+}
+
+/** A phone or tablet (including iPads, which say they're Macs). */
+const HANDHELD = typeof navigator !== 'undefined' && (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+
+/** The accent of the read-aloud voice, for this device. */
+function AccentPicker() {
+  const [choice, setChoice] = useState<AccentChoice>(accentChoice);
+  const auto = ACCENTS[accentFor(navigator.languages ?? [navigator.language])];
+  return (
+    <label className="accent-pick">
+      <b>Read-aloud accent</b>
+      <select
+        value={choice}
+        onChange={(e) => {
+          const v = e.target.value as AccentChoice;
+          setAccentChoice(v);
+          setChoice(v);
+        }}
+      >
+        <option value="auto">Match this device ({auto})</option>
+        {Object.entries(ACCENTS).map(([k, name]) => (
+          <option key={k} value={k}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

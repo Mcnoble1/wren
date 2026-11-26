@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AnswerCheck } from '../core/answer';
+import { isStockFeedback, type AnswerCheck } from '../core/answer';
 import { align, stars } from '../core/align';
 import { measure, type AnswerRecord, type PageRecord } from '../core/record';
 import { LEVELS, type Question, type Story } from '../core/story';
@@ -8,7 +8,9 @@ import { collapseRepeats, namesIn, normWord, pageTokens, speechWords, type PageT
 import { createListener, createSimulatedReader, say, stopSaying as stopVoice, type Listener, type SpeechMode } from '../engine/speech';
 import { pageAudio, playPage, primeAudio, stopAudio } from '../engine/narrate';
 
+let voiceTurn = 0;
 const stopSaying = () => {
+  voiceTurn++;
   stopVoice();
   stopAudio();
 };
@@ -94,6 +96,31 @@ export function Reader(props: {
   const answerListener = useRef<Listener | null>(null);
 
   const page = story.pages[pageIdx];
+  // A book with a child's name in it is never sent to the cloud voice.
+  const cloudVoice = !story.hero;
+
+  /** Say a line in the book's voice: Gemini's when allowed and ready, else the device's. */
+  const speak = (text: string, fromTap = false) => {
+    stopSaying();
+    if (!cloudVoice) return say(text);
+    if (fromTap) primeAudio();
+    const turn = voiceTurn;
+    void within(pageAudio(engine, text, onRan), 6000)
+      .catch(() => null)
+      .then((blob) => {
+        if (turn !== voiceTurn) return; // something else started talking meanwhile
+        if (blob) playPage(blob, text, () => undefined, () => undefined, () => say(text));
+        else say(text);
+      });
+  };
+
+  // Get this page's voice (and its question's) ready as soon as the page opens, so "Hear it" starts at once.
+  useEffect(() => {
+    if (!cloudVoice) return;
+    void pageAudio(engine, page.text, onRan).then(() => {
+      if (page.question) void pageAudio(engine, page.question.q, onRan);
+    });
+  }, [cloudVoice, engine, page, onRan]);
   const storyNames = useMemo(() => namesIn(story, [reader]), [story, reader]);
   const tokens = useMemo(() => pageTokens(page.text, storyNames), [page.text, storyNames]);
   const heardWords = useMemo(() => collapseRepeats(speechWords(heard)), [heard]);
@@ -195,7 +222,7 @@ export function Reader(props: {
     if (phase !== 'question' || qs.q || qs.loading) return;
     if (page.question) {
       setQs({ ...EMPTY_Q, q: page.question, where: 'built_in' });
-      say(page.question.q);
+      speak(page.question.q);
       return;
     }
     setQs({ ...EMPTY_Q, loading: true });
@@ -203,7 +230,7 @@ export function Reader(props: {
       .then((r) => {
         onRan(r);
         setQs({ ...EMPTY_Q, q: r.data, where: r.where, ms: r.ms });
-        say(r.data.q);
+        speak(r.data.q);
       })
       .catch(() => setQs({ ...EMPTY_Q }));
   }, [phase, qs.q, qs.loading, page, engine, story.level, onRan]);
@@ -286,8 +313,6 @@ export function Reader(props: {
     setHearing(false);
     return () => stopAudio();
   }, [pageIdx]);
-  // A book with a child's name in it is never sent to the cloud voice.
-  const cloudVoice = !story.hero;
   const hearPage = async () => {
     stopListening();
     setPop(null);
@@ -301,6 +326,7 @@ export function Reader(props: {
       setHearing(false);
       setKaraoke(null);
     };
+    stopSaying();
     setHearing(true);
     let blob: Blob | null = null;
     const deviceVoice = () => say(page.text, { rate: 0.8, onWord: highlight, onEnd: done });
@@ -339,7 +365,9 @@ export function Reader(props: {
       return next;
     });
     setQs((s) => ({ ...s, checking: false, check: r.data, checkWhere: r.where, checkMs: r.ms }));
-    say(r.data.feedback);
+    // Wren's own fixed lines can use the cloud voice; anything the model wrote about the child's answer stays on the device.
+    if (isStockFeedback(r.data.feedback, q.hint)) speak(r.data.feedback);
+    else say(r.data.feedback);
   };
 
   const listenAnswer = () => {
@@ -618,7 +646,7 @@ export function Reader(props: {
           {qs.q && (
             <>
               <div className="q-head">
-                <button className="icon-btn" onClick={() => say(qs.q!.q)} aria-label="Hear the question">
+                <button className="icon-btn" onClick={() => speak(qs.q!.q, true)} aria-label="Hear the question">
                   <SpeakerIcon />
                 </button>
                 <p className="q">{qs.q.q}</p>

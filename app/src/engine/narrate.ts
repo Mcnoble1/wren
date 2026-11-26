@@ -6,6 +6,7 @@
  * Each page's audio is saved on the device, so a page heard once replays
  * offline and costs nothing the second time.
  */
+import { currentAccent } from '../core/accent';
 import type { Engine, Ran } from './types';
 
 const DB = 'wren-audio';
@@ -70,6 +71,8 @@ export function pcmToWav(base64: string, mime: string): Blob {
   return new Blob([head.buffer, pcm], { type: 'audio/wav' });
 }
 
+// Bump when the voice or the reading instructions change, so old saved audio isn't reused.
+const VOICE_VERSION = 'v3';
 const pending = new Map<string, Promise<Blob | null>>();
 
 /**
@@ -78,7 +81,8 @@ const pending = new Map<string, Promise<Blob | null>>();
  * the caller uses the device's voice instead.
  */
 export function pageAudio(engine: Engine, text: string, onRan: (r: Ran<unknown>) => void): Promise<Blob | null> {
-  const key = text;
+  const accent = currentAccent();
+  const key = `${VOICE_VERSION}|${accent}|${text}`;
   const known = pending.get(key);
   if (known) return known;
   const p = (async () => {
@@ -86,7 +90,7 @@ export function pageAudio(engine: Engine, text: string, onRan: (r: Ran<unknown>)
     if (saved) return saved;
     if (!engine.narrate || !navigator.onLine) return null;
     try {
-      const r = await engine.narrate(text);
+      const r = await engine.narrate(text, accent);
       if (!r.data) return null;
       onRan({ ...r, data: null });
       const blob = pcmToWav(r.data.audio, r.data.mime);
