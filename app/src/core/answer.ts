@@ -72,11 +72,21 @@ export function isStockFeedback(fb: string, hint = ''): boolean {
   return PRAISE.includes(fb) || fb === 'Nice try! Look at the page again.' || (!!hint && fb === `Nice try! ${hint}`);
 }
 
+/** Wren's own spoken line for a verdict (no words from the child, so the Gemini voice may say it). */
+export function stockFeedback(ok: boolean, hint = '', answer = ''): string {
+  if (ok) return PRAISE[speechWords(answer).length % PRAISE.length];
+  return hint ? `Nice try! ${hint}` : 'Nice try! Look at the page again.';
+}
+
+/** Every stock line, for recording the voice ahead of time. */
+export function stockLines(hints: string[]): string[] {
+  return [...PRAISE, 'Nice try! Look at the page again.', ...hints.map((h) => `Nice try! ${h}`)];
+}
+
 /** The answer check when Gemini Nano isn't available (rules only; "unsure" counts as not yet). */
 export function checkByKeywords(answer: string, keywords: string[], hint = '', page = '', question = ''): AnswerCheck {
   const ok = judgeAnswer(answer, keywords, page, question) === 'right';
-  if (ok) return { ok, feedback: PRAISE[speechWords(answer).length % PRAISE.length] };
-  return { ok, feedback: hint ? `Nice try! ${hint}` : 'Nice try! Look at the page again.' };
+  return { ok, feedback: stockFeedback(ok, hint, answer) };
 }
 
 /** Strip markdown the small model sometimes adds and fix spacing after punctuation. */

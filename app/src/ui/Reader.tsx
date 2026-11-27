@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { isStockFeedback, type AnswerCheck } from '../core/answer';
+import { isStockFeedback, stockFeedback, type AnswerCheck } from '../core/answer';
 import { align, stars } from '../core/align';
 import { measure, type AnswerRecord, type PageRecord } from '../core/record';
 import { LEVELS, type Question, type Story } from '../core/story';
@@ -117,8 +117,9 @@ export function Reader(props: {
   // Get this page's voice (and its question's) ready as soon as the page opens, so "Hear it" starts at once.
   useEffect(() => {
     if (!cloudVoice) return;
-    void pageAudio(engine, page.text, onRan).then(() => {
-      if (page.question) void pageAudio(engine, page.question.q, onRan);
+    // Only recorded or saved audio here: live Gemini calls wait for a tap.
+    void pageAudio(engine, page.text, onRan, { live: false }).then(() => {
+      if (page.question) void pageAudio(engine, page.question.q, onRan, { live: false });
     });
   }, [cloudVoice, engine, page, onRan]);
   const storyNames = useMemo(() => namesIn(story, [reader]), [story, reader]);
@@ -340,7 +341,7 @@ export function Reader(props: {
       playPage(blob, page.text, highlight, done, deviceVoice);
       // Listening to the book: get the next page's voice ready too.
       const next = story.pages[pageIdx + 1];
-      if (next) void pageAudio(engine, next.text, onRan);
+      if (next) void pageAudio(engine, next.text, onRan, { live: false });
     } else {
       deviceVoice();
     }
@@ -365,9 +366,9 @@ export function Reader(props: {
       return next;
     });
     setQs((s) => ({ ...s, checking: false, check: r.data, checkWhere: r.where, checkMs: r.ms }));
-    // Wren's own fixed lines can use the cloud voice; anything the model wrote about the child's answer stays on the device.
-    if (isStockFeedback(r.data.feedback, q.hint)) speak(r.data.feedback);
-    else say(r.data.feedback);
+    // Spoken in the book's voice: Wren's own line. If Gemini Nano wrote something about the child's
+    // answer, it is shown on screen, but the voice says the matching fixed line, so the child's words never leave the device.
+    speak(isStockFeedback(r.data.feedback, q.hint) ? r.data.feedback : stockFeedback(r.data.ok, q.hint, answer));
   };
 
   const listenAnswer = () => {

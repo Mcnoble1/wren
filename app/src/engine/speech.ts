@@ -1,3 +1,4 @@
+import { currentAccent } from '../core/accent';
 /**
  * Listening and speaking.
  *
@@ -264,12 +265,21 @@ export function createSimulatedReader(text: () => string, ev: ListenerEvents, op
 
 let chosen: SpeechSynthesisVoice | null = null;
 
+let chosenFor = '';
+/** The device voice closest to the chosen read-aloud accent (en-NG, en-GB…), preferring voices on the device. */
 function pickVoice(): SpeechSynthesisVoice | null {
-  if (chosen || typeof speechSynthesis === 'undefined') return chosen;
+  if (typeof speechSynthesis === 'undefined') return null;
+  const accent = currentAccent();
+  if (chosen && chosenFor === accent) return chosen;
+  const want = accent === 'neutral' ? '' : `en-${accent}`;
   const voices = speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en'));
   const score = (v: SpeechSynthesisVoice) =>
-    (v.localService ? 10 : 0) + (v.lang === 'en-NG' ? 6 : v.lang === 'en-GB' ? 3 : 0) + (/female|samantha|karen|moira|tessa|serena/i.test(v.name) ? 2 : 0);
+    (want && v.lang.replace('_', '-').toUpperCase() === want.toUpperCase() ? 20 : 0) +
+    (v.localService ? 10 : 0) +
+    (v.lang === 'en-GB' || v.lang === 'en-US' ? 2 : 0) +
+    (/female|samantha|karen|moira|tessa|serena/i.test(v.name) ? 2 : 0);
   chosen = voices.sort((a, b) => score(b) - score(a))[0] ?? null;
+  chosenFor = accent;
   return chosen;
 }
 if (typeof speechSynthesis !== 'undefined') speechSynthesis.onvoiceschanged = () => {

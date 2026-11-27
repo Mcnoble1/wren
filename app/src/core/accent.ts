@@ -56,3 +56,16 @@ export function currentAccent(): Accent {
 export function accentLine(a: Accent): string {
   return a === 'neutral' ? 'Speak in clear, neutral English.' : `Speak in a ${ACCENTS[a]} English accent.`;
 }
+
+/** A stable file name for one line in one accent (same in the browser and the recording script). */
+export function voiceId(accent: Accent, text: string): string {
+  const s = `${accent}|${text}`;
+  let a = 0x811c9dc5;
+  let b = 0x01000193;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193) >>> 0;
+    b = Math.imul(b ^ c, 0x5bd1e995) >>> 0;
+  }
+  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
+}

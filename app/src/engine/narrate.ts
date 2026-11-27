@@ -6,7 +6,7 @@
  * Each page's audio is saved on the device, so a page heard once replays
  * offline and costs nothing the second time.
  */
-import { currentAccent } from '../core/accent';
+import { currentAccent, voiceId } from '../core/accent';
 import type { Engine, Ran } from './types';
 
 const DB = 'wren-audio';
@@ -75,20 +75,49 @@ export function pcmToWav(base64: string, mime: string): Blob {
 const VOICE_VERSION = 'v3';
 const pending = new Map<string, Promise<Blob | null>>();
 
+// The built-in books come with their voice already recorded (public/voice, made by
+// scripts/make-voice.ts), so they cost no quota and start at once.
+let recorded: Promise<Set<string>> | null = null;
+function recordedIds(): Promise<Set<string>> {
+  recorded ??= fetch('/voice/index.json')
+    .then((r) => r.json())
+    .then((j: { ids?: string[] }) => new Set(j.ids ?? []))
+    .catch(() => new Set<string>());
+  return recorded;
+}
+
+// After a quota error, stop asking the cloud for the rest of the visit.
+let liveBlocked = false;
+
 /**
- * Audio for one page: saved copy first, then Gemini TTS. Resolves to null when
- * there's no cloud voice (offline, demo, turned off, or the call failed), and
- * the caller uses the device's voice instead.
+ * Audio for one line: saved copy, then the recorded copy, then (if `live`) Gemini TTS.
+ * Resolves to null when there's no Gemini voice (offline, demo, out of quota, or
+ * the call failed), and the caller uses the device's voice instead.
  */
-export function pageAudio(engine: Engine, text: string, onRan: (r: Ran<unknown>) => void): Promise<Blob | null> {
+export function pageAudio(engine: Engine, text: string, onRan: (r: Ran<unknown>) => void, opts: { live?: boolean } = {}): Promise<Blob | null> {
+  const live = opts.live ?? true;
   const accent = currentAccent();
   const key = `${VOICE_VERSION}|${accent}|${text}`;
-  const known = pending.get(key);
+  const pkey = `${key}|${live}`;
+  const known = pending.get(pkey);
   if (known) return known;
   const p = (async () => {
     const saved = await getSaved(key);
     if (saved) return saved;
-    if (!engine.narrate || !navigator.onLine) return null;
+    const id = voiceId(accent, text);
+    if ((await recordedIds()).has(id)) {
+      try {
+        const r = await fetch(`/voice/${accent}/${id}.mp3`);
+        if (r.ok) {
+          const blob = await r.blob();
+          void save(key, blob);
+          return blob;
+        }
+      } catch {
+        /* offline: fall through */
+      }
+    }
+    if (!live || liveBlocked || !engine.narrate || !navigator.onLine) return null;
     try {
       const r = await engine.narrate(text, accent);
       if (!r.data) return null;
@@ -97,13 +126,14 @@ export function pageAudio(engine: Engine, text: string, onRan: (r: Ran<unknown>)
       void save(key, blob);
       return blob;
     } catch (e) {
+      if (/429|quota/i.test(String(e))) liveBlocked = true;
       console.info('[wren] read-aloud voice unavailable, using the device voice', e);
       return null;
     }
   })();
-  pending.set(key, p);
+  pending.set(pkey, p);
   void p.then((b) => {
-    if (!b) pending.delete(key);
+    if (!b) pending.delete(pkey);
   });
   return p;
 }

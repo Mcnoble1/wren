@@ -47,6 +47,7 @@ Firebase: **AI Logic** (hybrid inference and text-to-speech), **App Check** (reC
 | Tablet or phone | `PREFER_ON_DEVICE` jobs fall back to Gemini in the cloud (book text only). `ONLY_ON_DEVICE` jobs fall back to code on the device, so children's answers still never leave it |
 | Offline | Reading, records, answer checks and saved read-aloud pages keep working |
 | Read-aloud accent | Follows the device's region (`en-NG` → Nigerian, `en-GB` → British…), neutral otherwise; changeable in **Grown-ups → This device** |
+| Read-aloud voice | Built-in books ship with their Gemini voice already recorded in all 9 accents (`app/public/voice`, made by `scripts/make-voice.ts` with the same model, voice and instructions), so they start at once, cost no quota and play offline. Live Gemini TTS is used only for new practice books, on a tap |
 
 Listening uses on-device speech recognition where the browser has it. Elsewhere a grown-up can allow the browser's speech service, or use the practice reader.
 
